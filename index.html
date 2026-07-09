@@ -1,0 +1,1753 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>我的个人中心 · 公共聊天</title>
+    <style>
+        /* ---------- 全局重置 & 字体 ---------- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #0b0e1a;
+            background: linear-gradient(135deg, #0b0e1a 0%, #1a1f35 50%, #0f1b2d 100%);
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 动态光晕 */
+        body::before {
+            content: '';
+            position: absolute;
+            width: 600px;
+            height: 600px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.15) 0%, transparent 70%);
+            top: -200px;
+            right: -200px;
+            animation: floatGlow 12s ease-in-out infinite alternate;
+            pointer-events: none;
+        }
+
+        body::after {
+            content: '';
+            position: absolute;
+            width: 500px;
+            height: 500px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(139, 92, 246, 0.12) 0%, transparent 70%);
+            bottom: -150px;
+            left: -150px;
+            animation: floatGlow 15s ease-in-out infinite alternate-reverse;
+            pointer-events: none;
+        }
+
+        @keyframes floatGlow {
+            0% {
+                transform: translate(0, 0) scale(1);
+            }
+            100% {
+                transform: translate(40px, 30px) scale(1.2);
+            }
+        }
+
+        /* ---------- 主卡片 ---------- */
+        .card {
+            position: relative;
+            z-index: 1;
+            background: rgba(255, 255, 255, 0.04);
+            backdrop-filter: blur(24px) saturate(1.4);
+            -webkit-backdrop-filter: blur(24px) saturate(1.4);
+            border-radius: 40px;
+            padding: 24px 28px 28px;
+            max-width: 920px;
+            width: 100%;
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            text-align: center;
+            min-height: 600px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+        }
+
+        /* ---------- 顶部导航 ---------- */
+        .nav-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 18px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+
+        .nav-link {
+            padding: 8px 16px;
+            border-radius: 40px;
+            font-size: 14px;
+            font-weight: 500;
+            color: rgba(255, 255, 255, 0.50);
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            letter-spacing: 0.2px;
+            white-space: nowrap;
+        }
+
+        .nav-link:hover {
+            color: rgba(255, 255, 255, 0.80);
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        .nav-link.active {
+            color: #fff;
+            background: rgba(99, 102, 241, 0.20);
+            box-shadow: 0 0 0 1px rgba(99, 102, 241, 0.15);
+        }
+
+        .nav-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .lang-toggle {
+            padding: 6px 12px;
+            border-radius: 40px;
+            font-size: 13px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            color: rgba(255, 255, 255, 0.60);
+            cursor: pointer;
+            transition: 0.2s;
+            font-weight: 500;
+        }
+
+        .lang-toggle:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: #fff;
+        }
+
+        .btn-logout {
+            padding: 6px 14px;
+            border-radius: 40px;
+            font-size: 13px;
+            background: rgba(248, 113, 113, 0.10);
+            border: 1px solid rgba(248, 113, 113, 0.15);
+            color: #fca5a5;
+            cursor: pointer;
+            transition: 0.2s;
+            font-weight: 500;
+        }
+
+        .btn-logout:hover {
+            background: rgba(248, 113, 113, 0.20);
+        }
+
+        /* ---------- 内容容器 ---------- */
+        .content {
+            flex: 1;
+            position: relative;
+            min-height: 400px;
+        }
+
+        .page {
+            display: none;
+            animation: fadeSlide 0.3s ease;
+            text-align: left;
+            height: 100%;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        @keyframes fadeSlide {
+            0% {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* ---------- 登录/注册面板 ---------- */
+        .auth-container .tabs {
+            display: flex;
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 60px;
+            padding: 4px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        .auth-container .tab {
+            flex: 1;
+            padding: 10px 0;
+            border: none;
+            background: transparent;
+            color: rgba(255, 255, 255, 0.50);
+            font-size: 15px;
+            font-weight: 500;
+            border-radius: 40px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            letter-spacing: 0.3px;
+        }
+
+        .auth-container .tab.active {
+            background: rgba(99, 102, 241, 0.25);
+            color: #fff;
+            box-shadow: 0 4px 16px rgba(99, 102, 241, 0.15);
+        }
+
+        .auth-container .form-panel {
+            display: none;
+            animation: fadeSlide 0.3s ease;
+        }
+
+        .auth-container .form-panel.active {
+            display: block;
+        }
+
+        .auth-container .input-group {
+            margin-bottom: 16px;
+        }
+
+        .auth-container .input-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            color: rgba(255, 255, 255, 0.50);
+            margin-bottom: 5px;
+            letter-spacing: 0.3px;
+        }
+
+        .auth-container .input-group input {
+            width: 100%;
+            padding: 14px 18px;
+            background: rgba(0, 0, 0, 0.30);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 16px;
+            color: #fff;
+            font-size: 15px;
+            transition: all 0.25s ease;
+            outline: none;
+            font-family: inherit;
+        }
+
+        .auth-container .input-group input:focus {
+            border-color: #6366f1;
+            background: rgba(0, 0, 0, 0.40);
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.10);
+        }
+
+        .auth-container .input-group input.error {
+            border-color: #f87171;
+            box-shadow: 0 0 0 4px rgba(248, 113, 113, 0.10);
+        }
+
+        .auth-container .error-msg {
+            font-size: 12px;
+            color: #f87171;
+            margin-top: 5px;
+            display: none;
+        }
+
+        .auth-container .error-msg.show {
+            display: block;
+        }
+
+        .auth-container .btn-submit {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 60px;
+            font-size: 16px;
+            font-weight: 600;
+            color: #fff;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 8px 28px rgba(99, 102, 241, 0.20);
+            letter-spacing: 0.3px;
+            font-family: inherit;
+        }
+
+        .auth-container .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 14px 40px rgba(99, 102, 241, 0.35);
+        }
+
+        .auth-container .toast-message {
+            margin-top: 16px;
+            padding: 12px 16px;
+            border-radius: 16px;
+            font-size: 14px;
+            text-align: center;
+            display: none;
+        }
+
+        .auth-container .toast-message.success {
+            display: block;
+            background: rgba(52, 211, 153, 0.12);
+            border: 1px solid rgba(52, 211, 153, 0.20);
+            color: #6ee7b7;
+        }
+
+        .auth-container .toast-message.error {
+            display: block;
+            background: rgba(248, 113, 113, 0.10);
+            border: 1px solid rgba(248, 113, 113, 0.15);
+            color: #fca5a5;
+        }
+
+        /* ---------- 个人资料 (扩展) ---------- */
+        .profile-header {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+
+        .profile-avatar-wrapper {
+            position: relative;
+            width: 96px;
+            height: 96px;
+            flex-shrink: 0;
+        }
+
+        .profile-avatar {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 42px;
+            color: #fff;
+            box-shadow: 0 8px 24px rgba(99, 102, 241, 0.25);
+            user-select: none;
+            transition: 0.3s;
+        }
+
+        .profile-avatar-wrapper:hover .profile-avatar {
+            transform: scale(1.02);
+        }
+
+        .profile-info h2 {
+            font-size: 22px;
+            color: #fff;
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+
+        .profile-info .bio {
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.40);
+            margin-bottom: 4px;
+        }
+
+        .profile-info .meta {
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.25);
+        }
+
+        .profile-detail {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px 20px;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 20px;
+            padding: 18px 22px;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        .profile-detail .item {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.60);
+            padding: 4px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+        }
+
+        .profile-detail .item:last-child,
+        .profile-detail .item:nth-last-child(2) {
+            border-bottom: none;
+        }
+
+        .profile-detail .item .label {
+            color: rgba(255, 255, 255, 0.35);
+        }
+
+        .profile-detail .item .value {
+            color: rgba(255, 255, 255, 0.80);
+            font-weight: 500;
+        }
+
+        @media (max-width: 500px) {
+            .profile-detail {
+                grid-template-columns: 1fr;
+            }
+            .profile-detail .item {
+                border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+            }
+            .profile-detail .item:last-child {
+                border-bottom: none;
+            }
+            .profile-header {
+                flex-direction: column;
+                text-align: center;
+            }
+        }
+
+        /* ---------- 设置 ---------- */
+        .settings-group {
+            margin-bottom: 18px;
+        }
+
+        .settings-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            color: rgba(255, 255, 255, 0.50);
+            margin-bottom: 5px;
+        }
+
+        .settings-group input,
+        .settings-group select,
+        .settings-group textarea {
+            width: 100%;
+            padding: 12px 16px;
+            background: rgba(0, 0, 0, 0.30);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 16px;
+            color: #fff;
+            font-size: 15px;
+            transition: 0.25s;
+            outline: none;
+            font-family: inherit;
+        }
+
+        .settings-group textarea {
+            resize: vertical;
+            min-height: 60px;
+        }
+
+        .settings-group input:focus,
+        .settings-group select:focus,
+        .settings-group textarea:focus {
+            border-color: #6366f1;
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.10);
+        }
+
+        .settings-group select option {
+            background: #1a1f35;
+            color: #fff;
+        }
+
+        .btn-save {
+            padding: 12px 28px;
+            border: none;
+            border-radius: 60px;
+            font-size: 15px;
+            font-weight: 600;
+            color: #fff;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            cursor: pointer;
+            transition: 0.3s;
+            box-shadow: 0 8px 24px rgba(99, 102, 241, 0.20);
+            width: 100%;
+        }
+
+        .btn-save:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 32px rgba(99, 102, 241, 0.30);
+        }
+
+        /* ---------- 绑定平台 ---------- */
+        .platform-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .platform-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 18px;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            transition: 0.2s;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .platform-item:hover {
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        .platform-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .platform-icon {
+            font-size: 28px;
+            line-height: 1;
+        }
+
+        .platform-name {
+            font-size: 15px;
+            font-weight: 500;
+            color: rgba(255, 255, 255, 0.80);
+        }
+
+        .platform-status {
+            font-size: 13px;
+            padding: 4px 12px;
+            border-radius: 40px;
+            font-weight: 500;
+        }
+
+        .platform-status.bound {
+            background: rgba(52, 211, 153, 0.10);
+            color: #6ee7b7;
+            border: 1px solid rgba(52, 211, 153, 0.15);
+        }
+
+        .platform-status.unbound {
+            background: rgba(255, 255, 255, 0.04);
+            color: rgba(255, 255, 255, 0.30);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .platform-action {
+            padding: 6px 16px;
+            border-radius: 40px;
+            font-size: 13px;
+            font-weight: 500;
+            border: none;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .platform-action.bind {
+            background: rgba(99, 102, 241, 0.15);
+            color: #a5b4fc;
+            border: 1px solid rgba(99, 102, 241, 0.15);
+        }
+
+        .platform-action.bind:hover {
+            background: rgba(99, 102, 241, 0.25);
+        }
+
+        .platform-action.unbind {
+            background: rgba(248, 113, 113, 0.10);
+            color: #fca5a5;
+            border: 1px solid rgba(248, 113, 113, 0.10);
+        }
+
+        .platform-action.unbind:hover {
+            background: rgba(248, 113, 113, 0.20);
+        }
+
+        /* ---------- 聊天页面 ---------- */
+        .chat-container {
+            display: flex;
+            height: 420px;
+            border-radius: 24px;
+            overflow: hidden;
+            background: rgba(0, 0, 0, 0.20);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        .chat-contacts {
+            width: 220px;
+            min-width: 140px;
+            background: rgba(255, 255, 255, 0.02);
+            border-right: 1px solid rgba(255, 255, 255, 0.04);
+            overflow-y: auto;
+            padding: 12px 8px;
+        }
+
+        .chat-contacts .contact {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 12px;
+            border-radius: 16px;
+            cursor: pointer;
+            transition: 0.2s;
+            margin-bottom: 4px;
+        }
+
+        .chat-contacts .contact:hover {
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        .chat-contacts .contact.active {
+            background: rgba(99, 102, 241, 0.12);
+        }
+
+        .contact-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            flex-shrink: 0;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: #fff;
+        }
+
+        .contact-avatar.public {
+            background: linear-gradient(135deg, #f59e0b, #f97316);
+        }
+
+        .contact-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .contact-name {
+            font-size: 14px;
+            font-weight: 500;
+            color: rgba(255, 255, 255, 0.80);
+        }
+
+        .contact-last {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.30);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .chat-window {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: rgba(0, 0, 0, 0.10);
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 16px 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .chat-message {
+            max-width: 80%;
+            padding: 10px 16px;
+            border-radius: 18px;
+            font-size: 14px;
+            line-height: 1.5;
+            word-wrap: break-word;
+        }
+
+        .chat-message.me {
+            align-self: flex-end;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: #fff;
+            border-bottom-right-radius: 4px;
+        }
+
+        .chat-message.other {
+            align-self: flex-start;
+            background: rgba(255, 255, 255, 0.06);
+            color: rgba(255, 255, 255, 0.85);
+            border-bottom-left-radius: 4px;
+        }
+
+        .chat-message.public-other {
+            align-self: flex-start;
+            background: rgba(255, 255, 255, 0.04);
+            color: rgba(255, 255, 255, 0.70);
+            border-bottom-left-radius: 4px;
+            border-left: 3px solid #f59e0b;
+        }
+
+        .chat-message .sender {
+            font-size: 12px;
+            font-weight: 600;
+            color: #fcd34d;
+            margin-bottom: 2px;
+        }
+
+        .chat-message .time {
+            font-size: 10px;
+            opacity: 0.5;
+            margin-left: 8px;
+            font-weight: 400;
+        }
+
+        .chat-input-area {
+            display: flex;
+            gap: 10px;
+            padding: 12px 16px;
+            border-top: 1px solid rgba(255, 255, 255, 0.04);
+            background: rgba(0, 0, 0, 0.10);
+        }
+
+        .chat-input-area input {
+            flex: 1;
+            padding: 10px 16px;
+            border-radius: 40px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            background: rgba(0, 0, 0, 0.30);
+            color: #fff;
+            font-size: 14px;
+            outline: none;
+            transition: 0.2s;
+        }
+
+        .chat-input-area input:focus {
+            border-color: #6366f1;
+        }
+
+        .chat-input-area button {
+            padding: 10px 24px;
+            border: none;
+            border-radius: 40px;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: #fff;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .chat-input-area button:hover {
+            transform: scale(1.02);
+        }
+
+        /* 滚动条 */
+        .chat-contacts::-webkit-scrollbar,
+        .chat-messages::-webkit-scrollbar {
+            width: 4px;
+        }
+        .chat-contacts::-webkit-scrollbar-thumb,
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.10);
+            border-radius: 10px;
+        }
+
+        /* 响应式 */
+        @media (max-width: 700px) {
+            .chat-container {
+                flex-direction: column;
+                height: 500px;
+            }
+            .chat-contacts {
+                width: 100%;
+                border-right: none;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+                max-height: 140px;
+                display: flex;
+                overflow-x: auto;
+                padding: 8px 12px;
+                gap: 6px;
+            }
+            .chat-contacts .contact {
+                flex-shrink: 0;
+                padding: 8px 12px;
+                min-width: 100px;
+            }
+            .chat-window {
+                flex: 1;
+            }
+        }
+
+        /* 通用 */
+        .page-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #fff;
+            margin-bottom: 16px;
+            letter-spacing: -0.2px;
+        }
+
+        .text-muted {
+            color: rgba(255, 255, 255, 0.30);
+            font-size: 13px;
+        }
+
+        /* 响应式通用 */
+        @media (max-width: 500px) {
+            .card {
+                padding: 16px 14px 18px;
+                border-radius: 28px;
+                min-height: auto;
+            }
+            .nav-bar {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 6px;
+            }
+            .nav-links {
+                justify-content: center;
+            }
+            .nav-actions {
+                justify-content: center;
+            }
+            .profile-header {
+                flex-direction: column;
+                text-align: center;
+            }
+        }
+
+        @media (max-width: 380px) {
+            .nav-link {
+                font-size: 12px;
+                padding: 6px 10px;
+            }
+            .profile-avatar-wrapper {
+                width: 72px;
+                height: 72px;
+            }
+            .profile-avatar {
+                font-size: 30px;
+            }
+        }
+
+        /* 滚动条全局 */
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.10);
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="card" id="app">
+
+        <!-- 导航栏 -->
+        <nav class="nav-bar" id="mainNav">
+            <div class="nav-links">
+                <button class="nav-link" data-page="profile" data-i18n="nav_profile">个人资料</button>
+                <button class="nav-link" data-page="settings" data-i18n="nav_settings">设置</button>
+                <button class="nav-link" data-page="platforms" data-i18n="nav_platforms">绑定平台</button>
+                <button class="nav-link active" data-page="chat" data-i18n="nav_chat">聊天</button>
+                <button class="nav-link" data-page="auth" data-i18n="nav_auth" id="authNavBtn">登录</button>
+            </div>
+            <div class="nav-actions">
+                <button class="lang-toggle" id="langToggle">🌐 中文</button>
+                <button class="btn-logout" id="logoutBtn" data-i18n="logout" style="display:none;">退出</button>
+            </div>
+        </nav>
+
+        <!-- 内容区域 -->
+        <div class="content">
+
+            <!-- ====== 登录/注册 ====== -->
+            <div class="page" id="page-auth">
+                <div class="auth-container">
+                    <div class="tabs" id="authTabs">
+                        <button class="tab active" data-target="login" data-i18n="login_tab">登录</button>
+                        <button class="tab" data-target="register" data-i18n="register_tab">注册</button>
+                    </div>
+                    <div class="form-panel active" id="panelLogin">
+                        <form id="loginForm" novalidate>
+                            <div class="input-group">
+                                <label data-i18n="email_label">邮箱地址</label>
+                                <input type="email" id="loginEmail" placeholder="请输入邮箱" required />
+                                <div class="error-msg" id="loginEmailError" data-i18n="email_error">请输入有效的邮箱</div>
+                            </div>
+                            <div class="input-group">
+                                <label data-i18n="password_label">密码</label>
+                                <input type="password" id="loginPassword" placeholder="请输入密码" required minlength="6" />
+                                <div class="error-msg" id="loginPasswordError" data-i18n="password_error">密码至少 6 位</div>
+                            </div>
+                            <button type="submit" class="btn-submit" data-i18n="login_btn">登录</button>
+                        </form>
+                    </div>
+                    <div class="form-panel" id="panelRegister">
+                        <form id="registerForm" novalidate>
+                            <div class="input-group">
+                                <label data-i18n="email_label">邮箱地址</label>
+                                <input type="email" id="regEmail" placeholder="请输入邮箱" required />
+                                <div class="error-msg" id="regEmailError" data-i18n="email_error">请输入有效的邮箱</div>
+                            </div>
+                            <div class="input-group">
+                                <label data-i18n="password_label">密码</label>
+                                <input type="password" id="regPassword" placeholder="至少 6 位" required minlength="6" />
+                                <div class="error-msg" id="regPasswordError" data-i18n="password_error">密码至少 6 位</div>
+                            </div>
+                            <div class="input-group">
+                                <label data-i18n="confirm_label">确认密码</label>
+                                <input type="password" id="regConfirm" placeholder="再次输入密码" required minlength="6" />
+                                <div class="error-msg" id="regConfirmError" data-i18n="confirm_error">两次密码不一致</div>
+                            </div>
+                            <button type="submit" class="btn-submit" data-i18n="register_btn">注册新账号</button>
+                        </form>
+                    </div>
+                    <div class="toast-message" id="authToast"></div>
+                </div>
+            </div>
+
+            <!-- ====== 个人资料 ====== -->
+            <div class="page" id="page-profile">
+                <div class="profile-header">
+                    <div class="profile-avatar-wrapper">
+                        <div class="profile-avatar" id="profileAvatar">👤</div>
+                    </div>
+                    <div class="profile-info">
+                        <h2 id="displayName">用户</h2>
+                        <div class="bio" id="displayBio">这个人很懒，什么都没写</div>
+                        <div class="meta" id="displayMeta">邮箱: user@example.com · 注册: 2026-01-01</div>
+                    </div>
+                </div>
+                <div class="profile-detail">
+                    <div class="item"><span class="label" data-i18n="profile_username">用户名</span><span class="value" id="profileUsername">用户</span></div>
+                    <div class="item"><span class="label" data-i18n="profile_email">邮箱</span><span class="value" id="profileEmail">user@example.com</span></div>
+                    <div class="item"><span class="label" data-i18n="profile_gender">性别</span><span class="value" id="profileGender">保密</span></div>
+                    <div class="item"><span class="label" data-i18n="profile_region">地区</span><span class="value" id="profileRegion">地球</span></div>
+                    <div class="item" style="grid-column: 1 / -1;"><span class="label" data-i18n="profile_bio">个性签名</span><span class="value" id="profileBio">这个人很懒，什么都没写</span></div>
+                    <div class="item" style="grid-column: 1 / -1;"><span class="label" data-i18n="profile_joined">注册日期</span><span class="value" id="profileJoined">2026-01-01</span></div>
+                </div>
+            </div>
+
+            <!-- ====== 设置 ====== -->
+            <div class="page" id="page-settings">
+                <h3 class="page-title" data-i18n="settings_title">设置</h3>
+                <div class="settings-group">
+                    <label data-i18n="settings_username">用户名</label>
+                    <input type="text" id="settingsUsername" value="用户" />
+                </div>
+                <div class="settings-group">
+                    <label data-i18n="settings_email">邮箱</label>
+                    <input type="email" id="settingsEmail" value="user@example.com" />
+                </div>
+                <div class="settings-group">
+                    <label data-i18n="settings_gender">性别</label>
+                    <select id="settingsGender">
+                        <option value="保密">保密</option>
+                        <option value="男">男</option>
+                        <option value="女">女</option>
+                    </select>
+                </div>
+                <div class="settings-group">
+                    <label data-i18n="settings_region">地区</label>
+                    <input type="text" id="settingsRegion" value="地球" />
+                </div>
+                <div class="settings-group">
+                    <label data-i18n="settings_bio">个性签名</label>
+                    <textarea id="settingsBio" rows="2">这个人很懒，什么都没写</textarea>
+                </div>
+                <div class="settings-group">
+                    <label data-i18n="settings_language">界面语言</label>
+                    <select id="settingsLanguage">
+                        <option value="zh">中文</option>
+                        <option value="en">English</option>
+                    </select>
+                </div>
+                <button class="btn-save" id="saveSettingsBtn" data-i18n="save_settings">保存设置</button>
+                <p class="text-muted" style="margin-top:12px;text-align:center;" data-i18n="settings_hint">修改后点击保存，刷新页面生效</p>
+            </div>
+
+            <!-- ====== 绑定平台 ====== -->
+            <div class="page" id="page-platforms">
+                <h3 class="page-title" data-i18n="platforms_title">绑定游戏平台</h3>
+                <div class="platform-list" id="platformList"></div>
+            </div>
+
+            <!-- ====== 聊天 ====== -->
+            <div class="page active" id="page-chat">
+                <h3 class="page-title" data-i18n="chat_title">聊天</h3>
+                <div class="chat-container">
+                    <!-- 联系人列表 -->
+                    <div class="chat-contacts" id="contactList">
+                        <!-- 由 JS 动态渲染 -->
+                    </div>
+                    <!-- 聊天窗口 -->
+                    <div class="chat-window">
+                        <div class="chat-messages" id="chatMessages">
+                            <!-- 消息列表 -->
+                        </div>
+                        <div class="chat-input-area">
+                            <input type="text" id="chatInput" placeholder="输入消息..." data-i18n-placeholder="chat_placeholder" />
+                            <button id="chatSendBtn" data-i18n="chat_send">发送</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div><!-- /content -->
+
+        <div style="margin-top:16px;font-size:12px;color:rgba(255,255,255,0.12);text-align:center;border-top:1px solid rgba(255,255,255,0.03);padding-top:14px;">
+            <span data-i18n="footer">由 GitHub Pages 托管 · 个人账号中心</span>
+        </div>
+
+    </div>
+
+    <script>
+        (function() {
+            'use strict';
+
+            // ============================================================
+            // 1. 数据状态
+            // ============================================================
+            const PUBLIC_STORAGE_KEY = 'chat_public_messages';
+
+            const state = {
+                isLoggedIn: false,
+                user: {
+                    username: '用户',
+                    email: 'user@example.com',
+                    joined: '2026-01-01',
+                    gender: '保密',
+                    region: '地球',
+                    bio: '这个人很懒，什么都没写',
+                    avatar: '👤'
+                },
+                platforms: {
+                    'Steam': false,
+                    'Epic Games': false,
+                    'PlayStation': false,
+                    'Xbox': false
+                },
+                language: 'zh',
+                // 联系人：硬编码好友列表（私聊），公共聊天室在渲染时动态加入
+                contacts: [
+                    { id: 1, name: '小明', avatar: '🐱' },
+                    { id: 2, name: '小红', avatar: '🌸' },
+                    { id: 3, name: '小刚', avatar: '⚽' }
+                ],
+                // 私聊消息：按联系人 id 存储
+                privateMessages: {
+                    1: [
+                        { from: 'other', text: '你好啊！', time: '10:00' },
+                        { from: 'me', text: '嗨，好久不见', time: '10:02' },
+                        { from: 'other', text: '最近怎么样？', time: '10:03' }
+                    ],
+                    2: [
+                        { from: 'other', text: '今天天气真好', time: '09:30' },
+                        { from: 'me', text: '是啊，适合出去玩', time: '09:35' }
+                    ],
+                    3: [
+                        { from: 'other', text: '晚上一起打球？', time: '11:20' },
+                        { from: 'me', text: '几点？', time: '11:22' },
+                        { from: 'other', text: '7点如何', time: '11:25' }
+                    ]
+                },
+                // 公共消息：从 localStorage 恢复
+                publicMessages: [],
+                // 当前选中的联系人 id：0 表示公共聊天室，>0 表示私聊
+                currentContactId: 0 // 默认选中公共聊天室
+            };
+
+            // ============================================================
+            // 2. 多语言文本
+            // ============================================================
+            const i18n = {
+                zh: {
+                    nav_profile: '个人资料',
+                    nav_settings: '设置',
+                    nav_platforms: '绑定平台',
+                    nav_chat: '聊天',
+                    nav_auth: '登录',
+                    logout: '退出',
+                    login_tab: '登录',
+                    register_tab: '注册',
+                    email_label: '邮箱地址',
+                    password_label: '密码',
+                    confirm_label: '确认密码',
+                    email_error: '请输入有效的邮箱',
+                    password_error: '密码至少 6 位',
+                    confirm_error: '两次密码不一致',
+                    login_btn: '登录',
+                    register_btn: '注册新账号',
+                    profile_username: '用户名',
+                    profile_email: '邮箱',
+                    profile_gender: '性别',
+                    profile_region: '地区',
+                    profile_bio: '个性签名',
+                    profile_joined: '注册日期',
+                    settings_title: '设置',
+                    settings_username: '用户名',
+                    settings_email: '邮箱',
+                    settings_gender: '性别',
+                    settings_region: '地区',
+                    settings_bio: '个性签名',
+                    settings_language: '界面语言',
+                    save_settings: '保存设置',
+                    settings_hint: '修改后点击保存，刷新页面生效',
+                    platforms_title: '绑定游戏平台',
+                    platform_status_bound: '已绑定',
+                    platform_status_unbound: '未绑定',
+                    platform_action_bind: '绑定',
+                    platform_action_unbind: '解绑',
+                    chat_title: '聊天',
+                    chat_placeholder: '输入消息...',
+                    chat_send: '发送',
+                    public_chat: '公共聊天室',
+                    no_messages: '暂无消息，开始聊天吧',
+                    footer: '由 GitHub Pages 托管 · 个人账号中心',
+                    toast_login_success: '✅ 登录成功，欢迎回来！',
+                    toast_register_success: '🎉 注册成功！欢迎加入',
+                    toast_save_success: '✅ 设置已保存',
+                    toast_bind_success: '✅ 已绑定 {platform}',
+                    toast_unbind_success: '已解绑 {platform}',
+                    toast_auth_error: '请检查信息',
+                },
+                en: {
+                    nav_profile: 'Profile',
+                    nav_settings: 'Settings',
+                    nav_platforms: 'Platforms',
+                    nav_chat: 'Chat',
+                    nav_auth: 'Login',
+                    logout: 'Logout',
+                    login_tab: 'Login',
+                    register_tab: 'Register',
+                    email_label: 'Email',
+                    password_label: 'Password',
+                    confirm_label: 'Confirm Password',
+                    email_error: 'Please enter a valid email',
+                    password_error: 'Password must be at least 6 characters',
+                    confirm_error: 'Passwords do not match',
+                    login_btn: 'Login',
+                    register_btn: 'Sign Up',
+                    profile_username: 'Username',
+                    profile_email: 'Email',
+                    profile_gender: 'Gender',
+                    profile_region: 'Region',
+                    profile_bio: 'Bio',
+                    profile_joined: 'Joined',
+                    settings_title: 'Settings',
+                    settings_username: 'Username',
+                    settings_email: 'Email',
+                    settings_gender: 'Gender',
+                    settings_region: 'Region',
+                    settings_bio: 'Bio',
+                    settings_language: 'Language',
+                    save_settings: 'Save Settings',
+                    settings_hint: 'Click save after changes, refresh to apply',
+                    platforms_title: 'Linked Platforms',
+                    platform_status_bound: 'Bound',
+                    platform_status_unbound: 'Unbound',
+                    platform_action_bind: 'Bind',
+                    platform_action_unbind: 'Unbind',
+                    chat_title: 'Chat',
+                    chat_placeholder: 'Type a message...',
+                    chat_send: 'Send',
+                    public_chat: 'Public Chat',
+                    no_messages: 'No messages yet, start chatting',
+                    footer: 'Powered by GitHub Pages · Account Center',
+                    toast_login_success: '✅ Login successful, welcome back!',
+                    toast_register_success: '🎉 Registration successful!',
+                    toast_save_success: '✅ Settings saved',
+                    toast_bind_success: '✅ {platform} bound',
+                    toast_unbind_success: 'Unbound {platform}',
+                    toast_auth_error: 'Please check your input',
+                }
+            };
+
+            // ============================================================
+            // 3. DOM 引用
+            // ============================================================
+            const $ = id => document.getElementById(id);
+            const $$ = sel => document.querySelectorAll(sel);
+
+            const navLinks = $$('.nav-link');
+            const pages = {
+                auth: $('page-auth'),
+                profile: $('page-profile'),
+                settings: $('page-settings'),
+                platforms: $('page-platforms'),
+                chat: $('page-chat'),
+            };
+            const authNavBtn = $('authNavBtn');
+            const logoutBtn = $('logoutBtn');
+            const langToggle = $('langToggle');
+
+            // 登录/注册
+            const authTabs = $$('#authTabs .tab');
+            const panelLogin = $('panelLogin');
+            const panelRegister = $('panelRegister');
+            const loginForm = $('loginForm');
+            const registerForm = $('registerForm');
+            const loginEmail = $('loginEmail');
+            const loginPassword = $('loginPassword');
+            const loginEmailErr = $('loginEmailError');
+            const loginPasswordErr = $('loginPasswordError');
+            const regEmail = $('regEmail');
+            const regPassword = $('regPassword');
+            const regConfirm = $('regConfirm');
+            const regEmailErr = $('regEmailError');
+            const regPasswordErr = $('regPasswordError');
+            const regConfirmErr = $('regConfirmError');
+            const authToast = $('authToast');
+
+            // 个人资料
+            const profileAvatar = $('profileAvatar');
+            const displayName = $('displayName');
+            const displayBio = $('displayBio');
+            const displayMeta = $('displayMeta');
+            const profileUsername = $('profileUsername');
+            const profileEmail = $('profileEmail');
+            const profileGender = $('profileGender');
+            const profileRegion = $('profileRegion');
+            const profileBio = $('profileBio');
+            const profileJoined = $('profileJoined');
+
+            // 设置
+            const settingsUsername = $('settingsUsername');
+            const settingsEmail = $('settingsEmail');
+            const settingsGender = $('settingsGender');
+            const settingsRegion = $('settingsRegion');
+            const settingsBio = $('settingsBio');
+            const settingsLanguage = $('settingsLanguage');
+            const saveSettingsBtn = $('saveSettingsBtn');
+
+            // 平台
+            const platformList = $('platformList');
+
+            // 聊天
+            const contactList = $('contactList');
+            const chatMessages = $('chatMessages');
+            const chatInput = $('chatInput');
+            const chatSendBtn = $('chatSendBtn');
+
+            // ============================================================
+            // 4. 辅助函数
+            // ============================================================
+            function showAuthToast(message, type = 'success') {
+                authToast.textContent = message;
+                authToast.className = 'toast-message ' + type;
+                clearTimeout(window.authToastTimer);
+                window.authToastTimer = setTimeout(() => {
+                    authToast.className = 'toast-message';
+                }, 4000);
+            }
+
+            function clearFieldError(input, errorEl) {
+                input.classList.remove('error');
+                errorEl.classList.remove('show');
+            }
+
+            function setFieldError(input, errorEl) {
+                input.classList.add('error');
+                errorEl.classList.add('show');
+            }
+
+            // 切换页面
+            function switchPage(pageId) {
+                Object.keys(pages).forEach(key => {
+                    pages[key].classList.remove('active');
+                });
+                if (pages[pageId]) {
+                    pages[pageId].classList.add('active');
+                }
+                navLinks.forEach(link => {
+                    link.classList.toggle('active', link.dataset.page === pageId);
+                });
+                if (pageId === 'auth') {
+                    logoutBtn.style.display = 'none';
+                    authNavBtn.textContent = state.isLoggedIn ? '个人中心' : '登录';
+                } else {
+                    logoutBtn.style.display = state.isLoggedIn ? 'inline-block' : 'none';
+                }
+                applyLanguage();
+                if (pageId === 'chat') {
+                    renderContacts();
+                    renderMessages();
+                }
+            }
+
+            // 更新个人资料 UI
+            function updateProfileUI() {
+                const u = state.user;
+                profileAvatar.textContent = u.avatar || '👤';
+                displayName.textContent = u.username;
+                displayBio.textContent = u.bio || '这个人很懒，什么都没写';
+                displayMeta.textContent = `邮箱: ${u.email} · 注册: ${u.joined}`;
+                profileUsername.textContent = u.username;
+                profileEmail.textContent = u.email;
+                profileGender.textContent = u.gender || '保密';
+                profileRegion.textContent = u.region || '地球';
+                profileBio.textContent = u.bio || '这个人很懒，什么都没写';
+                profileJoined.textContent = u.joined;
+
+                settingsUsername.value = u.username;
+                settingsEmail.value = u.email;
+                settingsGender.value = u.gender || '保密';
+                settingsRegion.value = u.region || '地球';
+                settingsBio.value = u.bio || '这个人很懒，什么都没写';
+            }
+
+            // 渲染平台
+            function renderPlatforms() {
+                const names = Object.keys(state.platforms);
+                const iconMap = { 'Steam': '🎮', 'Epic Games': '🛒', 'PlayStation': '🎮', 'Xbox': '🎮' };
+                let html = '';
+                names.forEach(name => {
+                    const bound = state.platforms[name];
+                    const statusText = bound ? i18n[state.language].platform_status_bound : i18n[state.language]
+                        .platform_status_unbound;
+                    const actionText = bound ? i18n[state.language].platform_action_unbind : i18n[state.language]
+                        .platform_action_bind;
+                    const actionClass = bound ? 'unbind' : 'bind';
+                    html += `
+                        <div class="platform-item" data-platform="${name}">
+                            <div class="platform-left">
+                                <span class="platform-icon">${iconMap[name] || '🎮'}</span>
+                                <span class="platform-name">${name}</span>
+                            </div>
+                            <span class="platform-status ${bound ? 'bound' : 'unbound'}">${statusText}</span>
+                            <button class="platform-action ${actionClass}" data-platform="${name}">${actionText}</button>
+                        </div>
+                    `;
+                });
+                platformList.innerHTML = html;
+                platformList.querySelectorAll('.platform-action').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const platform = this.dataset.platform;
+                        const current = state.platforms[platform];
+                        state.platforms[platform] = !current;
+                        const msg = state.platforms[platform] ?
+                            i18n[state.language].toast_bind_success.replace('{platform}', platform) :
+                            i18n[state.language].toast_unbind_success.replace('{platform}', platform);
+                        showAuthToast(msg, 'success');
+                        renderPlatforms();
+                        applyLanguage();
+                    });
+                });
+            }
+
+            // ---------- 公共消息持久化 ----------
+            function loadPublicMessages() {
+                try {
+                    const data = localStorage.getItem(PUBLIC_STORAGE_KEY);
+                    if (data) {
+                        state.publicMessages = JSON.parse(data);
+                    } else {
+                        state.publicMessages = [];
+                    }
+                } catch (e) {
+                    state.publicMessages = [];
+                }
+            }
+
+            function savePublicMessages() {
+                try {
+                    localStorage.setItem(PUBLIC_STORAGE_KEY, JSON.stringify(state.publicMessages));
+                } catch (e) { /* ignore */ }
+            }
+
+            // ---------- 聊天相关 ----------
+            function renderContacts() {
+                const lang = state.language;
+                let html = '';
+
+                // 1. 公共聊天室（固定 id=0）
+                const publicLast = state.publicMessages.length > 0 ? state.publicMessages[state.publicMessages.length - 1]
+                    .text : '';
+                const isPublicActive = state.currentContactId === 0;
+                html += `
+                    <div class="contact ${isPublicActive ? 'active' : ''}" data-id="0">
+                        <div class="contact-avatar public">🌐</div>
+                        <div class="contact-info">
+                            <div class="contact-name">${i18n[lang].public_chat}</div>
+                            <div class="contact-last">${publicLast || ''}</div>
+                        </div>
+                    </div>
+                `;
+
+                // 2. 好友列表（私聊）
+                state.contacts.forEach(contact => {
+                    const active = contact.id === state.currentContactId ? 'active' : '';
+                    const last = state.privateMessages[contact.id]?.slice(-1)[0]?.text || '';
+                    html += `
+                        <div class="contact ${active}" data-id="${contact.id}">
+                            <div class="contact-avatar">${contact.avatar || '👤'}</div>
+                            <div class="contact-info">
+                                <div class="contact-name">${contact.name}</div>
+                                <div class="contact-last">${last}</div>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                contactList.innerHTML = html;
+
+                // 点击事件
+                contactList.querySelectorAll('.contact').forEach(el => {
+                    el.addEventListener('click', function() {
+                        const id = parseInt(this.dataset.id);
+                        if (id !== state.currentContactId) {
+                            state.currentContactId = id;
+                            renderContacts();
+                            renderMessages();
+                        }
+                    });
+                });
+            }
+
+            function renderMessages() {
+                const id = state.currentContactId;
+                const chatEl = chatMessages;
+                chatEl.innerHTML = '';
+
+                if (id === 0) {
+                    // 公共聊天室
+                    const msgs = state.publicMessages;
+                    if (msgs.length === 0) {
+                        chatEl.innerHTML =
+                            `<div style="text-align:center;color:rgba(255,255,255,0.25);padding:40px 0;">${i18n[state.language].no_messages}</div>`;
+                        return;
+                    }
+                    msgs.forEach(msg => {
+                        const div = document.createElement('div');
+                        const isMe = msg.sender === state.user.username;
+                        div.className = `chat-message ${isMe ? 'me' : 'public-other'}`;
+                        const senderDisplay = isMe ? '我' : msg.sender;
+                        div.innerHTML =
+                            `<div class="sender">${senderDisplay} <span class="time">${msg.time || ''}</span></div><div>${msg.text}</div>`;
+                        chatEl.appendChild(div);
+                    });
+                } else {
+                    // 私聊
+                    const msgs = state.privateMessages[id] || [];
+                    if (msgs.length === 0) {
+                        chatEl.innerHTML =
+                            `<div style="text-align:center;color:rgba(255,255,255,0.25);padding:40px 0;">${i18n[state.language].no_messages}</div>`;
+                        return;
+                    }
+                    msgs.forEach(msg => {
+                        const div = document.createElement('div');
+                        div.className = `chat-message ${msg.from === 'me' ? 'me' : 'other'}`;
+                        div.textContent = msg.text;
+                        // 可加时间，但省略保持简洁
+                        chatEl.appendChild(div);
+                    });
+                }
+                chatEl.scrollTop = chatEl.scrollHeight;
+            }
+
+            function sendMessage() {
+                if (!state.isLoggedIn) {
+                    showAuthToast('请先登录再发送消息', 'error');
+                    return;
+                }
+                const text = chatInput.value.trim();
+                if (!text) return;
+
+                const id = state.currentContactId;
+                if (id === 0) {
+                    // 公共消息
+                    const msg = {
+                        sender: state.user.username,
+                        text: text,
+                        time: new Date().toLocaleTimeString()
+                    };
+                    state.publicMessages.push(msg);
+                    savePublicMessages(); // 持久化
+                    // 触发 storage 事件（本页面不会触发，但其他标签页会收到）
+                    // 手动更新 UI
+                    renderMessages();
+                    renderContacts(); // 更新最后一条消息
+                    chatInput.value = '';
+                    // 模拟自动回复（可选，为了演示其他用户消息，但公共聊天室不需要自动回复，因为其他用户会自己发）
+                } else {
+                    // 私聊
+                    if (!state.privateMessages[id]) state.privateMessages[id] = [];
+                    state.privateMessages[id].push({ from: 'me', text: text, time: new Date().toLocaleTimeString() });
+                    chatInput.value = '';
+                    renderMessages();
+                    renderContacts();
+
+                    // 模拟好友自动回复（仅演示）
+                    const contact = state.contacts.find(c => c.id === id);
+                    if (contact) {
+                        setTimeout(() => {
+                            const replies = ['哈哈', '好的', '收到', '嗯嗯', '🤔', '好的呀'];
+                            const reply = replies[Math.floor(Math.random() * replies.length)];
+                            state.privateMessages[id].push({ from: 'other', text: reply, time: new Date()
+                                    .toLocaleTimeString() });
+                            renderMessages();
+                            renderContacts();
+                        }, 600 + Math.random() * 800);
+                    }
+                }
+            }
+
+            // 监听其他标签页的 storage 变化
+            window.addEventListener('storage', function(e) {
+                if (e.key === PUBLIC_STORAGE_KEY) {
+                    loadPublicMessages();
+                    // 如果当前显示的是公共聊天室，刷新消息
+                    if (state.currentContactId === 0) {
+                        renderMessages();
+                        renderContacts();
+                    } else {
+                        // 仅更新联系人列表中的最后消息预览
+                        renderContacts();
+                    }
+                }
+            });
+
+            // ============================================================
+            // 5. 语言切换
+            // ============================================================
+            function applyLanguage() {
+                const lang = state.language;
+                const texts = i18n[lang];
+                document.querySelectorAll('[data-i18n]').forEach(el => {
+                    const key = el.dataset.i18n;
+                    if (texts[key] !== undefined) {
+                        el.textContent = texts[key];
+                    }
+                });
+                document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+                    const key = el.dataset.i18nPlaceholder;
+                    if (texts[key] !== undefined) {
+                        el.placeholder = texts[key];
+                    }
+                });
+                langToggle.textContent = lang === 'zh' ? '🌐 中文' : '🌐 English';
+                settingsLanguage.value = lang;
+                renderPlatforms();
+                if (pages.chat.classList.contains('active')) {
+                    renderContacts();
+                    renderMessages();
+                }
+            }
+
+            function setLanguage(lang) {
+                if (lang === state.language) return;
+                state.language = lang;
+                applyLanguage();
+            }
+
+            // ============================================================
+            // 6. 登录/注册逻辑
+            // ============================================================
+            function handleLogin(e) {
+                e.preventDefault();
+                let valid = true;
+                const email = loginEmail.value.trim();
+                const pass = loginPassword.value;
+                const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                if (!emailPattern.test(email)) { setFieldError(loginEmail, loginEmailErr);
+                    valid = false; } else { clearFieldError(loginEmail, loginEmailErr); }
+                if (pass.length < 6) { setFieldError(loginPassword, loginPasswordErr);
+                    valid = false; } else { clearFieldError(loginPassword, loginPasswordErr); }
+                if (!valid) { showAuthToast(i18n[state.language].toast_auth_error, 'error'); return; }
+
+                state.isLoggedIn = true;
+                state.user.username = '用户_' + email.split('@')[0];
+                state.user.email = email;
+                state.user.joined = new Date().toISOString().slice(0, 10);
+                updateProfileUI();
+                switchPage('chat'); // 登录后直接进入聊天
+                logoutBtn.style.display = 'inline-block';
+                authNavBtn.textContent = '个人中心';
+                applyLanguage();
+                showAuthToast(i18n[state.language].toast_login_success, 'success');
+                loginForm.reset();
+                clearFieldError(loginEmail, loginEmailErr);
+                clearFieldError(loginPassword, loginPasswordErr);
+                // 刷新聊天界面
+                renderContacts();
+                renderMessages();
+            }
+
+            function handleRegister(e) {
+                e.preventDefault();
+                let valid = true;
+                const email = regEmail.value.trim();
+                const pass = regPassword.value;
+                const confirm = regConfirm.value;
+                const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                if (!emailPattern.test(email)) { setFieldError(regEmail, regEmailErr);
+                    valid = false; } else { clearFieldError(regEmail, regEmailErr); }
+                if (pass.length < 6) { setFieldError(regPassword, regPasswordErr);
+                    valid = false; } else { clearFieldError(regPassword, regPasswordErr); }
+                if (confirm !== pass || confirm === '') { setFieldError(regConfirm, regConfirmErr);
+                    valid = false; } else { clearFieldError(regConfirm, regConfirmErr); }
+                if (!valid) { showAuthToast(i18n[state.language].toast_auth_error, 'error'); return; }
+
+                state.isLoggedIn = true;
+                state.user.username = '用户_' + email.split('@')[0];
+                state.user.email = email;
+                state.user.joined = new Date().toISOString().slice(0, 10);
+                updateProfileUI();
+                switchPage('chat');
+                logoutBtn.style.display = 'inline-block';
+                authNavBtn.textContent = '个人中心';
+                applyLanguage();
+                showAuthToast(i18n[state.language].toast_register_success, 'success');
+                registerForm.reset();
+                clearFieldError(regEmail, regEmailErr);
+                clearFieldError(regPassword, regPasswordErr);
+                clearFieldError(regConfirm, regConfirmErr);
+                renderContacts();
+                renderMessages();
+            }
+
+            // ============================================================
+            // 7. 保存设置
+            // ============================================================
+            function saveSettings() {
+                state.user.username = settingsUsername.value.trim() || '用户';
+                state.user.email = settingsEmail.value.trim() || 'user@example.com';
+                state.user.gender = settingsGender.value;
+                state.user.region = settingsRegion.value.trim() || '地球';
+                state.user.bio = settingsBio.value.trim() || '这个人很懒，什么都没写';
+                const newLang = settingsLanguage.value;
+                if (newLang !== state.language) {
+                    state.language = newLang;
+                }
+                updateProfileUI();
+                applyLanguage();
+                showAuthToast(i18n[state.language].toast_save_success, 'success');
+            }
+
+            // ============================================================
+            // 8. 退出登录
+            // ============================================================
+            function logout() {
+                state.isLoggedIn = false;
+                state.user = { username: '用户', email: 'user@example.com', joined: '2026-01-01', gender: '保密',
+                    region: '地球', bio: '这个人很懒，什么都没写', avatar: '👤' };
+                Object.keys(state.platforms).forEach(k => state.platforms[k] = false);
+                switchPage('auth');
+                logoutBtn.style.display = 'none';
+                authNavBtn.textContent = '登录';
+                updateProfileUI();
+                renderPlatforms();
+                applyLanguage();
+                authToast.className = 'toast-message';
+            }
+
+            // ============================================================
+            // 9. 事件绑定
+            // ============================================================
+            navLinks.forEach(link => {
+                link.addEventListener('click', function() {
+                    const page = this.dataset.page;
+                    if (page === 'auth') {
+                        if (state.isLoggedIn) switchPage('profile');
+                        else switchPage('auth');
+                    } else {
+                        switchPage(page);
+                    }
+                });
+            });
+
+            langToggle.addEventListener('click', function() {
+                const newLang = state.language === 'zh' ? 'en' : 'zh';
+                setLanguage(newLang);
+                settingsLanguage.value = newLang;
+            });
+
+            logoutBtn.addEventListener('click', logout);
+
+            authTabs.forEach(tab => {
+                tab.addEventListener('click', function() {
+                    authTabs.forEach(t => t.classList.remove('active'));
+                    this.classList.add('active');
+                    const target = this.dataset.target;
+                    if (target === 'login') { panelLogin.classList.add('active');
+                        panelRegister.classList.remove('active'); } else { panelRegister.classList.add('active');
+                        panelLogin.classList.remove('active'); }
+                    document.querySelectorAll('.auth-container .input-group input').forEach(inp => inp.classList
+                        .remove('error'));
+                    document.querySelectorAll('.auth-container .error-msg').forEach(el => el.classList.remove(
+                    'show'));
+                    authToast.className = 'toast-message';
+                });
+            });
+
+            loginForm.addEventListener('submit', handleLogin);
+            registerForm.addEventListener('submit', handleRegister);
+
+            document.querySelectorAll('.auth-container .input-group input').forEach(inp => {
+                inp.addEventListener('input', function() {
+                    const errorEl = this.parentElement.querySelector('.error-msg');
+                    if (errorEl) { this.classList.remove('error');
+                        errorEl.classList.remove('show'); }
+                });
+            });
+
+            saveSettingsBtn.addEventListener('click', saveSettings);
+            settingsLanguage.addEventListener('change', function() { /* preview only */ });
+
+            chatSendBtn.addEventListener('click', sendMessage);
+            chatInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') sendMessage();
+            });
+
+            // ============================================================
+            // 10. 初始化
+            // ============================================================
+            function init() {
+                // 加载公共消息
+                loadPublicMessages();
+
+                // 默认未登录，但为了演示，我们可以让用户先登录
+                // 但页面加载时显示聊天，但未登录不能发送
+                switchPage('auth');
+                logoutBtn.style.display = 'none';
+                authNavBtn.textContent = '登录';
+                updateProfileUI();
+                renderPlatforms();
+                settingsLanguage.value = state.language;
+                applyLanguage();
+                // 聊天初始化（即使未登录也显示界面）
+                renderContacts();
+                renderMessages();
+
+                // 如果有公共消息，自动显示
+                if (state.publicMessages.length > 0) {
+                    // 可以自动切换到公共聊天室（默认就是）
+                }
+            }
+
+            init();
+
+        })();
+    </script>
+
+</body>
+</html>
